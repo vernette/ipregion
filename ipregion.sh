@@ -351,8 +351,8 @@ readonly GOOGLE_SEARCH_NO_JS_MARKER="enablejs"
 
 readonly GEMINI_WEB_REGIONS_URL="https://support.google.com/gemini/answer/13575153?hl=en"
 readonly GEMINI_WEB_REGIONS_FILTER='split("Supported countries &amp; territories")[1] // "" | [scan("<li>([^<]+)</li>")[0] | gsub("&[a-z]+;"; " ")]'
-readonly GEMINI_API_REGIONS_URL="https://ai.google.dev/gemini-api/docs/available-regions.md.txt"
-readonly GEMINI_API_REGIONS_FILTER='split("\n") | map(select(startswith("- ")) | .[2:])'
+readonly GEMINI_API_REGIONS_URL="https://aistudio.google.com/docs/available-regions.md"
+readonly GEMINI_API_REGIONS_FILTER='split("\n") | map(select(startswith("* ")) | .[2:])'
 readonly CLDR_TERRITORIES_URL="https://cdn.jsdelivr.net/npm/cldr-localenames-full/main/en/territories.json"
 # shellcheck disable=SC2016 # $code, $regions, $yes and $no are jq variables, not shell expansions
 readonly GEMINI_MATCH_FILTER='
