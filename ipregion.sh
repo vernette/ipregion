@@ -342,6 +342,7 @@ readonly YOUTUBE_NO_ADS_SERVICE_PREFIX="YouTube No Ads"
 readonly YOUTUBE_PLAYER_RESPONSE_MARKER="ytInitialPlayerResponse"
 readonly YOUTUBE_VIDEO_AD_MARKER="SLOT_TYPE_PLAYER_BYTES"
 readonly YOUTUBE_COOKIE_JAR_PREFIX="youtube-cookies-"
+readonly YOUTUBE_AD_PROBE_LOADS=3
 readonly SPOTIFY_SIGNUP_BLOCKED_STATUS_PATTERN='^(120|320)$'
 readonly DISNEY_PLUS_FORBIDDEN_MARKER="Forbidden location"
 readonly REDDIT_GUEST_URL="https://www.reddit.com"
@@ -2869,20 +2870,27 @@ youtube_no_ads_status() {
   printf '%s' "$STATUS_YES"
 }
 
-# YouTube serves ads only to a visitor with cookies, so the first load just collects them.
+# YouTube serves ads only to a visitor with cookies, so the first load just collects them; ads come and go, so a clean page is reloaded.
 check_availability_youtube_no_ads() {
   local ip_version="$1"
-  local cookie_jar="$WORK_DIR/$YOUTUBE_COOKIE_JAR_PREFIX$ip_version"
+  local cookie_jar="$WORK_DIR/$YOUTUBE_COOKIE_JAR_PREFIX$ip_version-"
   local service="$YOUTUBE_NO_ADS_SERVICE_PREFIX ${YOUTUBE_LANG^^}"
   local viewer_cookie="$YOUTUBE_VIEWER_COOKIE_PREFIX$YOUTUBE_LANG"
   local accept_language="$ACCEPT_LANGUAGE_PREFIX$YOUTUBE_LANG"
+  local load
   local status
 
   http_request "$ip_version" "$YOUTUBE_WATCH_URL" --user-agent "$USER_AGENT" \
-    --header "$viewer_cookie" --header "$accept_language" --cookie-jar "$cookie_jar"
-  http_request "$ip_version" "$YOUTUBE_WATCH_URL" --user-agent "$USER_AGENT" \
-    --header "$viewer_cookie" --header "$accept_language" --cookie "$cookie_jar"
-  status=$(youtube_no_ads_status)
+    --header "$viewer_cookie" --header "$accept_language" --cookie-jar "${cookie_jar}0"
+  for ((load = 1; load <= YOUTUBE_AD_PROBE_LOADS; load++)); do
+    http_request "$ip_version" "$YOUTUBE_WATCH_URL" --user-agent "$USER_AGENT" --header "$viewer_cookie" \
+      --header "$accept_language" --cookie "$cookie_jar$((load - 1))" --cookie-jar "$cookie_jar$load"
+    status=$(youtube_no_ads_status)
+    if [[ "$status" != "$STATUS_YES" ]]; then
+      break
+    fi
+  done
+
   if [[ "$status" == "$STATUS_NO" ]]; then
     print_result "$GROUP_AVAILABILITY" "$service" "$ip_version" "" "$STATUS_NO" "$REASON_VIDEO_ADS"
     return

@@ -1534,9 +1534,9 @@ ROWS
   run_availability_checks
 
   [[ "$(availability_row "YouTube No Ads RU")" == $'no video ads\n unexpected response' ]]
-  run grep -c -- '--cookie-jar .*youtube-cookies-4' "$FAKE_CURL_LOG"
-  [[ "$output" -eq 1 ]]
-  run grep -c -- '--cookie .*youtube-cookies-4' "$FAKE_CURL_LOG"
+  run grep -c -- '--cookie-jar .*youtube-cookies-4-' "$FAKE_CURL_LOG"
+  [[ "$output" -eq 2 ]]
+  run grep -c -- '--cookie .*youtube-cookies-4-0 .*--cookie-jar .*youtube-cookies-4-1' "$FAKE_CURL_LOG"
   [[ "$output" -eq 1 ]]
 }
 
@@ -1549,7 +1549,9 @@ ROWS
 
   [[ "$(availability_row "YouTube No Ads EN")" == $'yes \nyes ' ]]
   run grep -c -- 'PREF=hl=en.*Accept-Language: en' "$FAKE_CURL_LOG"
-  [[ "$output" -eq 4 ]]
+  [[ "$output" -eq 8 ]]
+  run grep -c -- '--cookie .*youtube-cookies-4-2 .*--cookie-jar .*youtube-cookies-4-3' "$FAKE_CURL_LOG"
+  [[ "$output" -eq 1 ]]
 }
 
 @test "reddit guest 403 is an ip block with the reason" {
